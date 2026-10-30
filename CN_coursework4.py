@@ -347,7 +347,7 @@ def add_readme_page(pdf):
                 "Data are passed as arguments; shared settings are constants.",
             ),
         ],
-        "README | Model, methods, dependencies, and figure guide",
+        "Zifeng Wen  ·  06080409",
         # Use portrait A4 and a narrower wrap width so every paragraph fits.
         page_size=(210 / 25.4, 297 / 25.4),
         wrap_width=76,
@@ -656,20 +656,24 @@ def export_report(output, connectivities, spike_records, rate_records):
                     "diagonal blocks remain and the rate traces are not locked. "
                     "Joint rise and fall is the lecture's p = 1 case, which this "
                     "exercise does not require. Overlapping but still distinct "
-                    "bursts, clearest here at p = 0.2, are the regime the slides "
-                    "describe as interesting. Entropy, mutual information and "
-                    "avalanche size were not computed, so these plots do not "
-                    "locate a complexity peak.",
+                    "bursts are clearest in this run at p = 0.2. That agrees "
+                    "qualitatively with the regime the slides call interesting; "
+                    "it is not a measured complexity optimum. Entropy, mutual "
+                    "information and avalanche size were not computed, so these "
+                    "plots do not locate a complexity peak.",
                 ),
                 (
                     "What this comparison can support",
                     "Each value of p is one 1000 ms run. Neuron parameters, "
                     "inhibitory wiring, weights and E-to-E delays are redrawn "
                     "with the topology, so the runs are not a pure rewiring "
-                    "contrast. The peak rate still falls at every step of p, in "
-                    "the same direction as the lecture examples, which makes a "
-                    "single unlucky seed unlikely. Holding those other draws "
-                    "fixed, and repeating the sweep, would isolate topology.",
+                    "contrast. The peak rate falls at every step of p, in the "
+                    "same direction as the lecture examples. That monotonic "
+                    "pattern is consistent with the slides, but one run per p "
+                    "does not estimate the variance across realisations. "
+                    "Repeated simulations would be needed to assess that "
+                    "variability; holding the non-rewired draws fixed would "
+                    "also isolate topology.",
                 ),
             ],
             "Segregation, complexity, and the limit of one run per p",
