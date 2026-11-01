@@ -50,14 +50,14 @@ I left this as in the current code because the lecture wording is “each [inhib
 python CN_coursework4.py
 ```
 
-Dependencies: Python 3, NumPy, Matplotlib, and the supplied `iznetwork.py` in the same directory. No other third-party libraries. The script writes `CN_coursework4.pdf` beside itself.
+Dependencies: Python 3, NumPy, Matplotlib, and the supplied `iznetwork.py` in the same directory. No other third-party libraries. The script writes vector panels and `numbers.tex` into `overleaf/`. The report is `overleaf/main.tex`.
 
 ## Repository layout
 
 | File | Role |
 |---|---|
-| `CN_coursework4.py` | Full experiment: build, simulate, plot, write the PDF |
-| `CN_coursework4.pdf` | Vector report (README, six `p` pages, discussion) |
+| `CN_coursework4.py` | Full experiment: build, simulate, write the figure panels and `numbers.tex` |
+| `overleaf/` | LaTeX report: `main.tex`, `numbers.tex`, and `figures/` |
 | `iznetwork.py` | Course Izhikevich network simulator |
 | `70100_4_spec.pdf` | Official exercise specification |
 | `Material/` | Lecture slides and Exercise 2 notes used to match parameters |

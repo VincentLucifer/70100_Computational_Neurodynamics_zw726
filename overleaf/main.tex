@@ -1,0 +1,251 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.15cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\input{numbers.tex}
+
+\setlist[itemize]{leftmargin=1.4em,itemsep=0.25em,topsep=0.35em}
+\graphicspath{{figures/}}
+
+\title{COMP70100 Exercise 4\\[0.3em]
+\large Modular small-world networks of Izhikevich neurons}
+\author{Zifeng Wen \and 06080409}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\vspace{-1.6em}
+
+\noindent
+This note specifies the model, the code, and how to read the figures.
+Six result pages then cover \(p = 0, 0.1, 0.2, 0.3, 0.4, 0.5\).
+Each page shows (a)~an \(800 \times 800\) excitatory-to-excitatory matrix,
+(b)~a \(1000\,\mathrm{ms}\) excitatory raster, and (c)~eight module-rate traces from that same run.
+All \(200\) inhibitory neurons are simulated. A discussion follows the figures.
+
+\section{Network construction}
+
+Eight modules contain \(100\) excitatory neurons each.
+Each module starts with \(1000\) distinct directed excitatory-to-excitatory edges and no self-links.
+Rewiring keeps the source and redraws the excitatory target with probability \(p\).
+Each inhibitory neuron receives four excitatory inputs from one module and projects to every neuron.
+Weights and delays follow Topic~9.
+In the table, \(U\) is uniform on the given interval, and excitatory-to-excitatory delays are integers drawn uniformly from that range.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Connection & Weight & Delay (ms) \\
+\midrule
+E-to-E & \(+17\) & \(1\)--\(20\) \\
+E-to-I & \(50\,U(0,1)\) & \(1\) \\
+I-to-E & \(2\,U(-1,0)\) & \(1\) \\
+I-to-I & \(U(-1,0)\) & \(1\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Neuron parameters and input}
+
+Each neuron draws its own \(r\) from \(U(0,1)\).
+Every millisecond, each neuron also receives an external current of \(15\) times a Poisson value with mean \(0.01\).
+Seeds are fixed.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Parameter & Excitatory & Inhibitory \\
+\midrule
+\(a\) & \(0.02\) & \(0.02 + 0.08r\) \\
+\(b\) & \(0.2\) & \(0.25 - 0.05r\) \\
+\(c\) & \(-65 + 15r^{2}\) & \(-65\) \\
+\(d\) & \(8 - 6r^{2}\) & \(2\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Rate calculation}
+
+Each point is the spike rate of one module.
+Spikes from its excitatory cells are counted in a \(50\,\mathrm{ms}\) window and divided by \(50\,\mathrm{ms}\), so the \(100\) neurons remain inside the total.
+Windows begin at \(0, 20, \ldots, 940\,\mathrm{ms}\), so there are \(48\) samples.
+Each sample is drawn at the middle of its window, and those centres run from \(25\) to \(965\,\mathrm{ms}\).
+The axis unit is spikes per module per millisecond.
+
+The panels are vector figures produced by \texttt{CN\_coursework4.py}.
+From the project directory, run \texttt{python CN\_coursework4.py}.
+The script uses NumPy, \mbox{Matplotlib}, and the supplied \texttt{iznetwork.py}.
+
+\section{Function structure and call flow}
+
+\begin{itemize}
+  \item \texttt{run\_experiment} calls \texttt{initial\_ee\_edges}, then, for each \(p\), \texttt{build\_network}, \texttt{simulate}, and \texttt{windowed\_rates}.
+  \item \texttt{build\_network} uses \texttt{rewire\_ee\_edges} and \texttt{neuron\_parameters} to configure \texttt{IzNetwork}.
+  \item \texttt{module\_ids\_mask} supplies module labels.
+  \item \texttt{export\_report} calls \texttt{save\_result\_panels} and \texttt{write\_overleaf\_numbers}, which refresh \texttt{figures/} and \texttt{numbers.tex}.
+\end{itemize}
+
+\noindent
+Data are passed as arguments. Shared model settings are constants.
+
+\clearpage
+\section{Results}
+\label{sec:results}
+
+Cross-module edges below are counted out of \TotalEdges{} excitatory-to-excitatory synapses.
+The peak rate is in spikes per module per millisecond.
+
+% Each probability is kept on its own page so the three panels stay with their heading.
+\newcommand{\ResultPage}[2]{%
+  \subsection*{\(p = #1\)}%
+  \noindent #2\par\vspace{0.7em}%
+}
+
+\ResultPage{\ZeroLabel}{%
+  Inter-module E-to-E edges: \ZeroInter{}/\TotalEdges{} (\ZeroShare\%).
+  Excitatory spikes: \ZeroSpikes{}.
+  Peak module rate: \ZeroPeak{} spikes/module/ms.}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{p00_connectivity.pdf}\\[0.55em]
+\includegraphics[width=\textwidth]{p00_raster.pdf}\\[0.35em]
+\includegraphics[width=\textwidth]{p00_rates.pdf}
+\end{center}
+\clearpage
+
+\ResultPage{\OneLabel}{%
+  Inter-module E-to-E edges: \OneInter{}/\TotalEdges{} (\OneShare\%).
+  Excitatory spikes: \OneSpikes{}.
+  Peak module rate: \OnePeak{} spikes/module/ms.}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{p01_connectivity.pdf}\\[0.55em]
+\includegraphics[width=\textwidth]{p01_raster.pdf}\\[0.35em]
+\includegraphics[width=\textwidth]{p01_rates.pdf}
+\end{center}
+\clearpage
+
+\ResultPage{\TwoLabel}{%
+  Inter-module E-to-E edges: \TwoInter{}/\TotalEdges{} (\TwoShare\%).
+  Excitatory spikes: \TwoSpikes{}.
+  Peak module rate: \TwoPeak{} spikes/module/ms.}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{p02_connectivity.pdf}\\[0.55em]
+\includegraphics[width=\textwidth]{p02_raster.pdf}\\[0.35em]
+\includegraphics[width=\textwidth]{p02_rates.pdf}
+\end{center}
+\clearpage
+
+\ResultPage{\ThreeLabel}{%
+  Inter-module E-to-E edges: \ThreeInter{}/\TotalEdges{} (\ThreeShare\%).
+  Excitatory spikes: \ThreeSpikes{}.
+  Peak module rate: \ThreePeak{} spikes/module/ms.}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{p03_connectivity.pdf}\\[0.55em]
+\includegraphics[width=\textwidth]{p03_raster.pdf}\\[0.35em]
+\includegraphics[width=\textwidth]{p03_rates.pdf}
+\end{center}
+\clearpage
+
+\ResultPage{\FourLabel}{%
+  Inter-module E-to-E edges: \FourInter{}/\TotalEdges{} (\FourShare\%).
+  Excitatory spikes: \FourSpikes{}.
+  Peak module rate: \FourPeak{} spikes/module/ms.}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{p04_connectivity.pdf}\\[0.55em]
+\includegraphics[width=\textwidth]{p04_raster.pdf}\\[0.35em]
+\includegraphics[width=\textwidth]{p04_rates.pdf}
+\end{center}
+\clearpage
+
+\ResultPage{\FiveLabel}{%
+  Inter-module E-to-E edges: \FiveInter{}/\TotalEdges{} (\FiveShare\%).
+  Excitatory spikes: \FiveSpikes{}.
+  Peak module rate: \FivePeak{} spikes/module/ms.}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{p05_connectivity.pdf}\\[0.55em]
+\includegraphics[width=\textwidth]{p05_raster.pdf}\\[0.35em]
+\includegraphics[width=\textwidth]{p05_rates.pdf}
+\end{center}
+
+\clearpage
+\section{Discussion}
+
+\subsection{The six runs}
+
+\begin{center}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\(p\) & Cross-module & Share (\%) & E spikes & Peak rate & Module range \\
+\midrule
+\SummaryRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Module range is the lowest and highest excitatory spike count among the eight modules over \(1000\,\mathrm{ms}\).
+
+\subsection{\texorpdfstring{\(p = 0\)}{p = 0} is competition through shared inhibition}
+
+At \(p = 0\) the excitatory-to-excitatory matrix is block diagonal, so a module can excite only itself.
+Once a few of its cells fire, its \(1000\) recurrent edges amplify that module.
+Each inhibitory neuron projects to every cell, so the same burst suppresses the other modules.
+The raster is sequential competition, not eight independent clocks.
+
+\subsection{Peaks collapse more than total firing}
+
+From \(p = 0\) to \(p = 0.5\) the peak rate falls by \PeakDrop\%, while the excitatory spike count falls by \SpikeDrop\%.
+The peak window is \(50\,\mathrm{ms}\) in one module.
+The mean rate is over all excitatory cells and the full second.
+Result pages use separate vertical scales, so amplitudes should be read from the table rather than from the axis heights.
+Rewiring unpacks spikes from one short window; it does not merely quiet the network.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Quantity & \(p = 0\) & \(p = 0.5\) & Change (\%) \\
+\midrule
+\EndpointRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The two window rows are rescalings of the peak rate, and the mean rate is a rescaling of the spike count, so their percentage changes match the first two rows.
+
+\subsection{Rewiring moves edges; it does not add them}
+
+The excitatory-to-excitatory count stays at \TotalEdges{}, so each cross-module edge is a within-module edge removed.
+By \(p = 0.5\), \LastInterEdges{} edges (\LastShare\%) cross modules.
+Weaker local recurrence makes a module harder to ignite, and the displaced edges excite other modules, so bursts overlap.
+Shares at \(p = 0.1\), \(0.2\) and \(0.4\) match the lecture figures of about \(9\%\), \(17\%\) and \(35\%\).
+Modularity \(Q\) was not recomputed.
+
+\subsection{Less segregation is not yet a complexity score}
+
+The module-range column narrows, so modules participate more evenly.
+That is not synchrony: at \(p = 0.5\) the diagonal blocks remain and the rate traces are not locked.
+Joint rise and fall is the lecture's \(p = 1\) case, which this exercise does not require.
+Overlapping but still distinct bursts are clearest in this run at \(p = 0.2\).
+That agrees qualitatively with the regime the slides call interesting; it is not a measured complexity optimum.
+Entropy, mutual information and avalanche size were not computed, so these plots do not locate a complexity peak.
+
+\subsection{What this comparison can support}
+
+Each value of \(p\) is one \(1000\,\mathrm{ms}\) run.
+Neuron parameters, inhibitory wiring, weights and excitatory-to-excitatory delays are redrawn with the topology, so the runs are not a pure rewiring contrast.
+The peak rate falls at every step of \(p\), in the same direction as the lecture examples.
+That monotonic pattern is consistent with the slides, but one run per \(p\) does not estimate the variance across realisations.
+Repeated simulations would be needed to assess that variability; holding the non-rewired draws fixed would also isolate topology.
+
+\end{document}

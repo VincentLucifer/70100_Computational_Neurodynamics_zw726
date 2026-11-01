@@ -50,14 +50,14 @@ PDF 是矢量图：方法说明、六页结果、一页讨论。
 python CN_coursework4.py
 ```
 
-依赖：Python 3、NumPy、Matplotlib，以及同目录下的 `iznetwork.py`。不用其它第三方库。脚本会在旁边写出 `CN_coursework4.pdf`。
+依赖：Python 3、NumPy、Matplotlib，以及同目录下的 `iznetwork.py`。不用其它第三方库。脚本把矢量图和 `numbers.tex` 写进 `overleaf/`。报告正文是 `overleaf/main.tex`。
 
 ## 文件说明
 
 | 文件 | 作用 |
 |---|---|
-| `CN_coursework4.py` | 完整实验：建网、仿真、作图、导出 PDF |
-| `CN_coursework4.pdf` | 矢量报告（说明、六个 `p`、讨论） |
+| `CN_coursework4.py` | 完整实验：建网、仿真、写出图面板和 `numbers.tex` |
+| `overleaf/` | LaTeX 报告：`main.tex`、`numbers.tex` 和 `figures/` |
 | `iznetwork.py` | 课程提供的 Izhikevich 网络仿真器 |
 | `70100_4_spec.pdf` | 官方题目 |
 | `Material/` | 用来核对参数的课件和 Exercise 2 材料 |
