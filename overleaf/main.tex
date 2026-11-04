@@ -12,6 +12,9 @@
 
 \setlist[itemize]{leftmargin=1.4em,itemsep=0.25em,topsep=0.35em}
 \graphicspath{{figures/}}
+% English technical reports use block paragraphs: no first-line indent.
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em plus 0.1em minus 0.1em}
 
 \title{COMP70100 Exercise 4\\[0.3em]
 \large Modular small-world networks of Izhikevich neurons}
@@ -37,18 +40,19 @@ Each module starts with \(1000\) distinct directed excitatory-to-excitatory edge
 Rewiring keeps the source and redraws the excitatory target with probability \(p\).
 Each inhibitory neuron receives four excitatory inputs from one module and projects to every neuron.
 Weights and delays follow Topic~9.
-In the table, \(U\) is uniform on the given interval, and excitatory-to-excitatory delays are integers drawn uniformly from that range.
+A synapse weight is the product of the weight column and the scaling.
+\(\mathcal{U}\) is uniform on the given interval, and excitatory-to-excitatory delays are integers drawn uniformly from that range.
 
 \begin{center}
 \small
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Connection & Weight & Delay (ms) \\
+Connection & Weight & Scaling & Projection pattern & Delay \\
 \midrule
-E-to-E & \(+17\) & \(1\)--\(20\) \\
-E-to-I & \(50\,U(0,1)\) & \(1\) \\
-I-to-E & \(2\,U(-1,0)\) & \(1\) \\
-I-to-I & \(U(-1,0)\) & \(1\) \\
+Excitatory $\to$ excitatory & \(1\) & \(17\) & Modular small world & \(1\)--\(20\) ms \\
+Excitatory $\to$ inhibitory & \(\mathcal{U}(0,1)\) & \(50\) & Focal (one module) & \(1\) ms \\
+Inhibitory $\to$ excitatory & \(\mathcal{U}(-1,0)\) & \(2\) & Diffuse (whole network) & \(1\) ms \\
+Inhibitory $\to$ inhibitory & \(\mathcal{U}(-1,0)\) & \(1\) & Diffuse (whole network) & \(1\) ms \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -57,7 +61,9 @@ I-to-I & \(U(-1,0)\) & \(1\) \\
 
 Each neuron draws its own \(r\) from \(U(0,1)\).
 Every millisecond, each neuron also receives an external current of \(15\) times a Poisson value with mean \(0.01\).
-Seeds are fixed.
+The initial excitatory-to-excitatory edges are drawn once and shared across every \(p\).
+The external Poisson current uses the same sequence in every run.
+Rewiring, each neuron's \(r\), the inhibitory wiring, the synaptic weights and the excitatory-to-excitatory delays are drawn separately for each \(p\).
 
 \begin{center}
 \small
@@ -97,86 +103,75 @@ The script uses NumPy, \mbox{Matplotlib}, and the supplied \texttt{iznetwork.py}
 \noindent
 Data are passed as arguments. Shared model settings are constants.
 
-\clearpage
 \section{Results}
 \label{sec:results}
 
 Cross-module edges below are counted out of \TotalEdges{} excitatory-to-excitatory synapses.
 The peak rate is in spikes per module per millisecond.
 
-% Each probability is kept on its own page so the three panels stay with their heading.
+\clearpage
+
+% Each probability stays on one page: the three panels share a fixed height budget.
 \newcommand{\ResultPage}[2]{%
   \subsection*{\(p = #1\)}%
-  \noindent #2\par\vspace{0.7em}%
+  #2\par\vspace{0.15em}%
+}
+\newcommand{\ResultFigures}[1]{%
+  {\centering
+    \includegraphics[width=0.46\textwidth]{#1_connectivity.pdf}\par\vspace{0.2em}%
+    \includegraphics[width=0.80\textwidth]{#1_raster.pdf}\par\vspace{0.15em}%
+    \includegraphics[width=0.80\textwidth]{#1_rates.pdf}\par
+  }%
 }
 
 \ResultPage{\ZeroLabel}{%
   Inter-module E-to-E edges: \ZeroInter{}/\TotalEdges{} (\ZeroShare\%).
   Excitatory spikes: \ZeroSpikes{}.
   Peak module rate: \ZeroPeak{} spikes/module/ms.}
-\begin{center}
-\includegraphics[width=0.62\textwidth]{p00_connectivity.pdf}\\[0.55em]
-\includegraphics[width=\textwidth]{p00_raster.pdf}\\[0.35em]
-\includegraphics[width=\textwidth]{p00_rates.pdf}
-\end{center}
+\ResultFigures{p00}
 \clearpage
 
 \ResultPage{\OneLabel}{%
   Inter-module E-to-E edges: \OneInter{}/\TotalEdges{} (\OneShare\%).
   Excitatory spikes: \OneSpikes{}.
   Peak module rate: \OnePeak{} spikes/module/ms.}
-\begin{center}
-\includegraphics[width=0.62\textwidth]{p01_connectivity.pdf}\\[0.55em]
-\includegraphics[width=\textwidth]{p01_raster.pdf}\\[0.35em]
-\includegraphics[width=\textwidth]{p01_rates.pdf}
-\end{center}
+\ResultFigures{p01}
 \clearpage
 
 \ResultPage{\TwoLabel}{%
   Inter-module E-to-E edges: \TwoInter{}/\TotalEdges{} (\TwoShare\%).
   Excitatory spikes: \TwoSpikes{}.
   Peak module rate: \TwoPeak{} spikes/module/ms.}
-\begin{center}
-\includegraphics[width=0.62\textwidth]{p02_connectivity.pdf}\\[0.55em]
-\includegraphics[width=\textwidth]{p02_raster.pdf}\\[0.35em]
-\includegraphics[width=\textwidth]{p02_rates.pdf}
-\end{center}
+\ResultFigures{p02}
 \clearpage
 
 \ResultPage{\ThreeLabel}{%
   Inter-module E-to-E edges: \ThreeInter{}/\TotalEdges{} (\ThreeShare\%).
   Excitatory spikes: \ThreeSpikes{}.
   Peak module rate: \ThreePeak{} spikes/module/ms.}
-\begin{center}
-\includegraphics[width=0.62\textwidth]{p03_connectivity.pdf}\\[0.55em]
-\includegraphics[width=\textwidth]{p03_raster.pdf}\\[0.35em]
-\includegraphics[width=\textwidth]{p03_rates.pdf}
-\end{center}
+\ResultFigures{p03}
 \clearpage
 
 \ResultPage{\FourLabel}{%
   Inter-module E-to-E edges: \FourInter{}/\TotalEdges{} (\FourShare\%).
   Excitatory spikes: \FourSpikes{}.
   Peak module rate: \FourPeak{} spikes/module/ms.}
-\begin{center}
-\includegraphics[width=0.62\textwidth]{p04_connectivity.pdf}\\[0.55em]
-\includegraphics[width=\textwidth]{p04_raster.pdf}\\[0.35em]
-\includegraphics[width=\textwidth]{p04_rates.pdf}
-\end{center}
+\ResultFigures{p04}
 \clearpage
 
 \ResultPage{\FiveLabel}{%
   Inter-module E-to-E edges: \FiveInter{}/\TotalEdges{} (\FiveShare\%).
   Excitatory spikes: \FiveSpikes{}.
   Peak module rate: \FivePeak{} spikes/module/ms.}
-\begin{center}
-\includegraphics[width=0.62\textwidth]{p05_connectivity.pdf}\\[0.55em]
-\includegraphics[width=\textwidth]{p05_raster.pdf}\\[0.35em]
-\includegraphics[width=\textwidth]{p05_rates.pdf}
-\end{center}
+\ResultFigures{p05}
 
 \clearpage
 \section{Discussion}
+
+The six runs follow the pattern in the slides.
+At \(p = 0\) the modules fire one after another.
+As \(p\) increases, the peaks become shorter and the bursts overlap.
+At \(p = 0.5\) the modules participate more evenly, while their rate traces remain distinct.
 
 \subsection{The six runs}
 

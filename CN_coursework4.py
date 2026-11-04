@@ -25,6 +25,7 @@ EE_PER_MODULE = 1000
 RUN_MS = 1000
 MAX_DELAY = 20
 REWIRING_PROBABILITIES = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)
+# Fixed seed. Every random draw is derived from this value, so a rerun is identical.
 BASE_SEED = 701004
 EE_CLASS = 1
 EI_CLASS = 2
@@ -466,6 +467,7 @@ def run_experiment():
         None. Writes ``overleaf/figures`` and ``overleaf/numbers.tex``, and
         prints summary metrics for each rewiring probability.
     """
+    # Fixed at 701004. All six values of p share this initial E-to-E edge set.
     topology_rng = np.random.default_rng(BASE_SEED)
     sources, initial_targets = initial_ee_edges(topology_rng)
     connectivities = {}
@@ -473,11 +475,14 @@ def run_experiment():
     rate_records = {}
 
     for index, probability in enumerate(REWIRING_PROBABILITIES):
+        # Fixed at 701014-701019, one seed per p. Used for rewiring, r,
+        # inhibitory wiring, synaptic weights, and E-to-E delays.
         seed = BASE_SEED + 10 + index
         network, connectivity, synapse_classes = build_network(
             probability, sources, initial_targets, seed
         )
         connectivities[probability] = synapse_classes
+        # Fixed at 701204. All six values of p share this Poisson current sequence.
         spike_records[probability] = simulate(
             network, seed=BASE_SEED + 200
         )
