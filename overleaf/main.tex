@@ -6,6 +6,7 @@
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{enumitem}
+\usepackage[edges]{forest}
 \usepackage[hidelinks]{hyperref}
 
 \input{numbers.tex}
@@ -32,6 +33,69 @@ Six result pages then cover \(p = 0, 0.1, 0.2, 0.3, 0.4, 0.5\).
 Each page shows (a)~an \(800 \times 800\) excitatory-to-excitatory matrix,
 (b)~a \(1000\,\mathrm{ms}\) excitatory raster, and (c)~eight module-rate traces from that same run.
 All \(200\) inhibitory neurons are simulated. A discussion follows the figures.
+
+\section{Function structure and dependencies}
+
+The program is \texttt{CN\_coursework4.py}.
+Run it with \texttt{python CN\_coursework4.py}.
+That call enters \texttt{run\_experiment} only.
+
+\texttt{run\_experiment} calls \texttt{initial\_ee\_edges} once, and every \(p\) reuses that excitatory edge list.
+For each \(p\) it then calls \texttt{build\_network}, \texttt{simulate} and \texttt{windowed\_rates}, in that order.
+\texttt{build\_network} returns the \texttt{IzNetwork} and the full synapse matrix.
+\texttt{simulate} runs that network for \(1000\,\mathrm{ms}\) and returns spike times, neuron indices and a count for each module in each millisecond.
+\texttt{windowed\_rates} turns those counts into the \(48\) rate samples.
+After the six runs, \texttt{run\_experiment} calls \texttt{export\_report}.
+
+\texttt{build\_network} calls \texttt{rewire\_ee\_edges} to move targets and \texttt{neuron\_parameters} to build \(a\), \(b\), \(c\) and \(d\).
+It constructs \texttt{IzNetwork} and passes in those four arrays with the weight and delay matrices.
+\texttt{simulate} only steps that object, through \texttt{setCurrent} and \texttt{update}.
+
+\texttt{module\_ids\_mask} maps each of the \(800\) excitatory indices to its module.
+\texttt{run\_experiment} uses that map when it counts cross-module edges.
+\texttt{export\_report} repeats the same labelling, calls \texttt{modularity} on the excitatory matrix, calls \texttt{save\_result\_panels} to write the three PDFs, and calls \texttt{write\_overleaf\_numbers} to write \texttt{numbers.tex}.
+This document inputs that file, so every measured number below comes from the run.
+
+NumPy supplies the arrays and every random draw.
+\mbox{Matplotlib} draws the panels.
+The drawing function is \texttt{save\_result\_panels}.
+\texttt{IzNetwork} is imported from the supplied \texttt{iznetwork.py}.
+The module size, the six probabilities and the seeds are constants in the program.
+Every other value is passed as an argument.
+The figure shows the direct calls.
+\texttt{initial\_ee\_edges} runs once; the next three functions run once per \(p\); \texttt{export\_report} runs after all six.
+
+\begin{center}
+\begin{forest}
+  for tree={
+    grow'=east,
+    folder,
+    font=\ttfamily\scriptsize,
+    draw,
+    rounded corners=1.5pt,
+    inner sep=2.4pt,
+    s sep=1.4mm,
+    l sep=7mm,
+    edge={semithick},
+    anchor=west
+  }
+  [run\_experiment
+    [initial\_ee\_edges]
+    [build\_network
+      [rewire\_ee\_edges]
+      [neuron\_parameters]
+      [IzNetwork]
+    ]
+    [simulate]
+    [windowed\_rates]
+    [export\_report
+      [save\_result\_panels]
+      [modularity]
+      [write\_overleaf\_numbers]
+    ]
+  ]
+\end{forest}
+\end{center}
 
 \section{Network construction}
 
@@ -86,22 +150,6 @@ Spikes from its excitatory cells are counted in a \(50\,\mathrm{ms}\) window and
 Windows begin at \(0, 20, \ldots, 940\,\mathrm{ms}\), so there are \(48\) samples.
 Each sample is drawn at the middle of its window, and those centres run from \(25\) to \(965\,\mathrm{ms}\).
 The axis unit is spikes per module per millisecond.
-
-The panels are vector figures produced by \texttt{CN\_coursework4.py}.
-From the project directory, run \texttt{python CN\_coursework4.py}.
-The script uses NumPy, \mbox{Matplotlib}, and the supplied \texttt{iznetwork.py}.
-
-\section{Function structure and call flow}
-
-\begin{itemize}
-  \item \texttt{run\_experiment} calls \texttt{initial\_ee\_edges}, then, for each \(p\), \texttt{build\_network}, \texttt{simulate}, and \texttt{windowed\_rates}.
-  \item \texttt{build\_network} uses \texttt{rewire\_ee\_edges} and \texttt{neuron\_parameters} to configure \texttt{IzNetwork}.
-  \item \texttt{module\_ids\_mask} supplies module labels.
-  \item \texttt{export\_report} calls \texttt{save\_result\_panels} and \texttt{write\_overleaf\_numbers}, which refresh \texttt{figures/} and \texttt{numbers.tex}.
-\end{itemize}
-
-\noindent
-Data are passed as arguments. Shared model settings are constants.
 
 \section{Results}
 \label{sec:results}
@@ -177,9 +225,10 @@ At \(p = 0.5\) the modules participate more evenly, while their rate traces rema
 
 \begin{center}
 \small
-\begin{tabular}{@{}cccccc@{}}
+\setlength{\tabcolsep}{4.2pt}%
+\begin{tabular}{@{}ccccccc@{}}
 \toprule
-\(p\) & Cross-module & Share (\%) & E spikes & Peak rate & Module range \\
+\(p\) & Cross-module & Share (\%) & \(Q\) & E spikes & Peak rate & Module range \\
 \midrule
 \SummaryRows
 \bottomrule
@@ -188,6 +237,38 @@ At \(p = 0.5\) the modules participate more evenly, while their rate traces rema
 
 \noindent
 Module range is the lowest and highest excitatory spike count among the eight modules over \(1000\,\mathrm{ms}\).
+
+\subsection{Comparison with the lecture}
+
+Topic 9 states the inter-module share and the modularity at \(p = 0\), \(0.1\), \(0.2\) and \(0.4\).
+The rate axes on those slides run up to \(10\), \(4\), \(3\) and \(1.5\) spikes/ms.
+\(Q\) is the Newman modularity of these eight modules on the undirected excitatory graph.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4.5pt}%
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\(p\) & \multicolumn{2}{c}{Share (\%)} & \multicolumn{2}{c}{\(Q\)} & \multicolumn{2}{c}{Peak (spikes/ms)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & This run & Lecture & This run & Lecture & This run & Lecture axis \\
+\midrule
+0   & \ZeroShare & 0  & \ZeroQ & 0.88 & \ZeroPeak & 10 \\
+0.1 & \OneShare  & 9  & \OneQ  & 0.78 & \OnePeak  & 4 \\
+0.2 & \TwoShare  & 17 & \TwoQ  & 0.70 & \TwoPeak  & 3 \\
+0.4 & \FourShare & 35 & \FourQ & 0.52 & \FourPeak & 1.5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Share and \(Q\) agree with the figures quoted in the lecture.
+The peaks have the same scale as those axes: \ZeroPeak{} where the slide reaches \(10\), then \OnePeak{}, \TwoPeak{} and \FourPeak{} where the slides reach \(4\), \(3\) and \(1.5\).
+The lecture panels come from another draw, so the spike times differ.
+The organisation agrees.
+At \(p = 0\) one module fires at a time.
+At \(p = 0.2\) the bursts overlap.
+At \(p = 0.4\) the separate peaks have fallen and the modules participate more evenly.
 
 \subsection{\texorpdfstring{\(p = 0\)}{p = 0} is competition through shared inhibition}
 
@@ -223,8 +304,7 @@ The two window rows are rescalings of the peak rate, and the mean rate is a resc
 The excitatory-to-excitatory count stays at \TotalEdges{}, so each cross-module edge is a within-module edge removed.
 By \(p = 0.5\), \LastInterEdges{} edges (\LastShare\%) cross modules.
 Weaker local recurrence makes a module harder to ignite, and the displaced edges excite other modules, so bursts overlap.
-Shares at \(p = 0.1\), \(0.2\) and \(0.4\) match the lecture figures of about \(9\%\), \(17\%\) and \(35\%\).
-Modularity \(Q\) was not recomputed.
+The same movement lowers \(Q\), from \ZeroQ{} at \(p = 0\) to \FiveQ{} at \(p = 0.5\).
 
 \subsection{Less segregation is not yet a complexity score}
 

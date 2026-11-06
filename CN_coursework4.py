@@ -19,6 +19,8 @@ from iznetwork import IzNetwork
 N_MODULES = 8
 MODULE_SIZE = 100
 N_EXC = N_MODULES * MODULE_SIZE
+# Note that the networks need a separate inhibitory population.
+# These 200 cells sit after the 800 excitatory cells and are not members of the eight modules.
 N_INH = 200
 N_NEURONS = N_EXC + N_INH
 EE_PER_MODULE = 1000
@@ -312,8 +314,33 @@ def _latex_int(value):
     return f"{int(value):,}".replace(",", "{,}")
 
 
+def modularity(connectivity):
+    """Newman modularity of the eight modules on the excitatory graph.
+
+    Args:
+        connectivity: Boolean E-to-E adjacency matrix of shape (800, 800).
+            Entry ``[i, j]`` is an edge from neuron ``i`` to neuron ``j``.
+
+    Returns:
+        The modularity ``Q`` of the fixed eight-module partition. The matrix
+        is symmetrised first, so a reciprocal pair counts as one undirected
+        edge, matching the formula in Topic 8.
+    """
+    undirected = np.logical_or(connectivity, connectivity.T)
+    np.fill_diagonal(undirected, False)
+    degrees = undirected.sum(axis=1).astype(np.float64)
+    edge_count = degrees.sum() / 2.0
+    score = 0.0
+    for module in range(N_MODULES):
+        block = slice(module * MODULE_SIZE, (module + 1) * MODULE_SIZE)
+        inside = undirected[block, block].sum() / 2.0
+        degree_sum = degrees[block].sum()
+        score += inside / edge_count - (degree_sum / (2.0 * edge_count)) ** 2
+    return float(score)
+
+
 def write_overleaf_numbers(directory, probabilities, inter_counts, spike_totals,
-                           peak_rates, module_ranges, total_edges):
+                           peak_rates, module_ranges, total_edges, modularities):
     """Write the generated number file included by ``main.tex``.
 
     Args:
@@ -326,6 +353,8 @@ def write_overleaf_numbers(directory, probabilities, inter_counts, spike_totals,
         module_ranges: Per-module spike-count arrays, aligned with
             ``probabilities``.
         total_edges: Fixed number of E-to-E edges.
+        modularities: Newman modularity of the eight modules, aligned with
+            ``probabilities``.
 
     Returns:
         The path of the written file.
@@ -363,14 +392,17 @@ def write_overleaf_numbers(directory, probabilities, inter_counts, spike_totals,
             f"\\newcommand{{\\{prefix}Spikes}}{{{_latex_int(spike_totals[index])}}}"
         )
         lines.append(f"\\newcommand{{\\{prefix}Peak}}{{{peak_rates[index]:.2f}}}")
+        lines.append(f"\\newcommand{{\\{prefix}Q}}{{{modularities[index]:.3f}}}")
     lines.append("\\newcommand{\\SummaryRows}{%")
-    for probability, inter, total, peak, counts in zip(
+    for probability, inter, total, peak, counts, score in zip(
         probabilities, inter_counts, spike_totals, peak_rates, module_ranges,
+        modularities,
     ):
         lines.append(
             f"  {probability:g} & {_latex_int(inter)} & "
-            f"{100 * inter / total_edges:.1f} & {_latex_int(total)} & "
-            f"{peak:.2f} & {int(counts.min())}--{int(counts.max())} \\\\"
+            f"{100 * inter / total_edges:.1f} & {score:.3f} & "
+            f"{_latex_int(total)} & {peak:.2f} & "
+            f"{int(counts.min())}--{int(counts.max())} \\\\"
         )
     lines.append("}")
     lines.append("\\newcommand{\\EndpointRows}{%")
@@ -449,9 +481,13 @@ def export_report(connectivities, spike_records, rate_records):
         float(np.max(rate_records[probability][1]))
         for probability in REWIRING_PROBABILITIES
     ]
+    modularities = [
+        modularity(connectivities[probability][:N_EXC, :N_EXC] == EE_CLASS)
+        for probability in REWIRING_PROBABILITIES
+    ]
     write_overleaf_numbers(
         overleaf_dir, REWIRING_PROBABILITIES, inter_counts, spike_totals,
-        peak_rates, module_ranges, total_edges,
+        peak_rates, module_ranges, total_edges, modularities,
     )
     return overleaf_dir
 
@@ -494,6 +530,7 @@ def run_experiment():
         )
         print(
             f"p={probability:.1f}: inter-module E-to-E={inter_edges}/8000, "
+            f"Q={modularity(connectivity):.3f}, "
             f"excitatory spikes={np.count_nonzero(spike_records[probability][1] < N_EXC)}, "
             f"peak module rate={np.max(rate_records[probability][1]):.2f}",
             flush=True,
