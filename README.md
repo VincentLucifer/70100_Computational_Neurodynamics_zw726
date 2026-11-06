@@ -1,65 +1,73 @@
-# Modular Small-World Izhikevich Networks
+# Modular small-world networks of Izhikevich neurons
 
 **English** | [中文](README.zh.md)
 
 Imperial College London · COMP70100 Computational Neurodynamics · Exercise 4
 
-This repository implements a **modular small-world network of spiking neurons** and shows how **rewiring probability `p`** changes both connectivity and collective dynamics. It is a programming coursework, but the scientific question is the one used in interviews: *how does network structure shape neural dynamics?*
+Eight modules of spiking neurons share one inhibitory pool. The neurons stay the same, and so does the number of synapses. The only control is the rewiring probability `p`: where the excitatory edges sit. That single change takes the network from sequential, one-module bursts to overlapping activity spread across the network.
 
-## What this project does
+The vector report is [`CN_coursework4.pdf`](CN_coursework4.pdf). Its source is [`overleaf/main.tex`](overleaf/main.tex).
 
-I built 1,000 Izhikevich neurons:
+## The result
 
-- 800 excitatory neurons in **8 modules of 100**
-- 200 inhibitory neurons in a **shared pool**
+One seeded run of 1,000 ms, from `p = 0` to `p = 0.5`:
 
-Each excitatory module starts with 1,000 directed E-to-E synapses. With probability `p`, an E-to-E synapse keeps its source and draws a new excitatory target. That is the Watts–Strogatz-style step, applied to a modular network rather than a ring lattice.
+| | `p = 0` | `p = 0.5` |
+|---|---:|---:|
+| Peak module rate (spikes/module/ms) | 10.06 | 1.04 |
+| Change in the peak | | −89.7% |
+| Excitatory spikes | 3,478 | 2,370 |
+| Change in the spike count | | −31.9% |
+| E-to-E synapses | 8,000 | 8,000 |
+| Synapses between modules | 0% | 44.1% |
+| Modularity `Q` | 0.875 | 0.427 |
 
-I then simulate 1,000 ms for `p = 0, 0.1, 0.2, 0.3, 0.4, 0.5` and plot, for each `p`:
+The peak falls much faster than the total spike count. Rewiring unpacks one short burst; it does not switch the network off. All 8,000 excitatory edges are still there. They have moved.
 
-1. the 800 × 800 E-to-E connectivity matrix
-2. an excitatory spike raster
-3. module firing rates in 50 ms windows shifted every 20 ms (spikes / module / ms)
+At `p = 0` the modules fire one after another. They can excite only themselves, and the shared inhibitory pool suppresses the rest. By `p = 0.2` the bursts overlap and still stay distinct. By `p = 0.5` the eight modules participate more evenly, while their rate traces remain separate. Rising and falling together is the lecture's `p = 1` network, which this exercise does not require.
 
-The PDF report is vector graphics: a methods README, six result pages, and a short discussion.
+## Agreement with the lecture
 
-## Why the dynamics change
+Topic 9 quotes an inter-module share and a modularity at four values of `p`. This run lands on those figures. `Q` is Newman's modularity of the eight known modules on the undirected excitatory graph.
 
-At `p = 0` the modules are disconnected from each other. They compete through the shared inhibitory pool, so **one module tends to burst at a time**. As `p` grows, a fraction of E-to-E edges become long-range. Local recurrence is weaker, excitation spreads across modules, and the isolated bursts shrink. In this run, peak module rate falls from **10.06 to 1.04** spikes/module/ms, while total excitatory spikes fall only from **3,478 to 2,370**. The topology is reorganised; the number of E-to-E edges stays fixed at 8,000.
+| `p` | Share, this run | Lecture | `Q`, this run | Lecture |
+|---:|---:|---:|---:|---:|
+| 0 | 0% | 0 | 0.875 | 0.88 |
+| 0.1 | 9.0% | 9% | 0.781 | 0.78 |
+| 0.2 | 17.7% | 17% | 0.691 | 0.70 |
+| 0.4 | 35.6% | 35% | 0.511 | 0.52 |
 
-This is the structure–dynamics point from the course: the same neurons and the same number of synapses can look ordered, mixed, or more homogeneous depending only on where the edges sit.
+The lecture rate axes run up to about 10, 4, 3 and 1.5 spikes/ms. The peaks here are 10.06, 3.98, 2.92 and 1.26. The spike times differ, because the slides use another random draw. The organisation of the activity is the same.
 
-## Implementation notes an interviewer can ask about
+About one eighth of rewired edges fall back inside the source module, so the share sits slightly below `p`. That is why `p = 0.1` is 9%, not 10%.
 
-- **Simulator.** The course `IzNetwork` class (Euler step 0.1 ms, delayed spike delivery). Weights `W[i, j]` and delays `D[i, j]` are from neuron `i` to `j`.
-- **Heterogeneous neurons.** Regular-spiking excitatory and fast-spiking inhibitory parameters from Izhikevich (2003), as in Exercise 2.
-- **Synapses.** E-to-E weight 17 with delays 1–20 ms; E-to-I is focal (four excitatory cells in one module, scale 50); I-to-E and I-to-I are diffuse and fast (1 ms).
-- **Input.** Every millisecond, each neuron receives `15 * Poisson(λ = 0.01)` background current, so activity does not die out.
-- **Rewiring.** New targets are drawn from all 800 excitatory neurons, excluding self-loops and duplicate pairs. About 1/8 of rewired edges stay inside the original module, so the inter-module fraction is slightly below `p` (9% at `p = 0.1`, matching the lecture slides).
-- **Software structure.** Network construction, rewiring, simulation, rate estimation, and PDF export are separate functions with fixed seeds, so the figures are reproducible.
+## The network
 
-## Modelling note: I-to-I diagonal (not changed in this version)
+- **1,000 Izhikevich neurons.** 800 excitatory cells in 8 modules of 100, and a separate population of 200 inhibitory cells. The inhibitory cells are simulated. The matrices and rasters show the excitatory population.
+- **Directed modular rewiring.** Each module starts with 1,000 one-way excitatory edges and no self-links. With probability `p`, an edge keeps its source and draws a new excitatory target. Duplicate pairs are rejected.
+- **Synapses from Topic 9.** E→E weight 17, delay an integer from 1 to 20 ms. E→I is focal: four excitatory cells from one module, scale 50. I→E and I→I cover the whole network and act in 1 ms. The stored weight is the product of the slide's weight and its scaling.
+- **Two kinds of cell.** Excitatory cells are heterogeneous regular-spiking neurons. Inhibitory cells are heterogeneous fast-spiking neurons. Parameters are the Exercise 2 set from Izhikevich (2003).
+- **Background drive.** Every millisecond, every neuron receives `15 × Poisson(λ = 0.01)`, so a quiet network can be restarted.
 
-The inhibitory-to-inhibitory block is filled with `U(-1, 0)`, including the diagonal. After an inhibitory neuron spikes, `IzNetwork` therefore delivers a small negative current back to **the same cell** 1 ms later (an autapse).
+## The program
 
-I left this as in the current code because the lecture wording is “each [inhibitory neuron] projects to every neuron”, which can be read as all 1,000 cells including itself. A stricter graph convention would zero the diagonal, as already done for E-to-E (no self-loops). The numerical effect is small: 200 autapses out of 40,000 I-to-I weights, each of size at most 1, versus much stronger E-to-I (scale 50) and I-to-E (scale 2) synapses. It is a modelling ambiguity, not the driver of the `p` trend.
+[`CN_coursework4.py`](CN_coursework4.py) is the whole experiment. `run_experiment` draws the initial excitatory edges once, from seed `701004`, and every `p` reuses that list. For each `p` it builds the network, simulates 1,000 ms, and estimates each module's rate in a 50 ms window stepped every 20 ms: 48 samples, in spikes per module per millisecond. `export_report` then writes the three vector panels and `numbers.tex`.
 
-## How to run
+NumPy holds the arrays and every random draw. Matplotlib draws the panels. `IzNetwork`, from the supplied [`iznetwork.py`](iznetwork.py), integrates the neurons with an Euler step of 0.1 ms and delivers spikes after their conduction delay. `W[i, j]` and `D[i, j]` are the weight and the delay from `i` to `j`.
 
 ```bash
 python CN_coursework4.py
 ```
 
-Dependencies: Python 3, NumPy, Matplotlib, and the supplied `iznetwork.py` in the same directory. No other third-party libraries. The script writes vector panels and `numbers.tex` into `overleaf/`. The report is `overleaf/main.tex`.
+A rerun reproduces the figures. Python 3, NumPy and Matplotlib are the only dependencies besides `iznetwork.py`.
 
-## Repository layout
+## Layout
 
-| File | Role |
+| Path | What it is |
 |---|---|
-| `CN_coursework4.py` | Full experiment: build, simulate, write the figure panels and `numbers.tex` |
-| `overleaf/` | LaTeX report: `main.tex`, `numbers.tex`, and `figures/` |
-| `iznetwork.py` | Course Izhikevich network simulator |
-| `70100_4_spec.pdf` | Official exercise specification |
-| `Material/` | Lecture slides and Exercise 2 notes used to match parameters |
-| `README.md` | English overview |
-| `README.zh.md` | Chinese overview |
+| `CN_coursework4.py` | Build, simulate, measure `Q`, write the panels and `numbers.tex` |
+| `CN_coursework4.pdf` | Compiled report: model, call graph, six result pages, discussion |
+| `overleaf/` | Report source, generated numbers, and the vector figures |
+| `iznetwork.py` | Course simulator |
+| `70100_4_spec.pdf` | Exercise specification |
+| `Material/` | Topic 8, Topic 9, and the Exercise 2 parameter notes |
