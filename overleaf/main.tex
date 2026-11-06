@@ -42,7 +42,7 @@ That call enters \texttt{run\_experiment} only.
 
 \texttt{run\_experiment} calls \texttt{initial\_ee\_edges} once, and every \(p\) reuses that excitatory edge list.
 For each \(p\) it then calls \texttt{build\_network}, \texttt{simulate} and \texttt{windowed\_rates}, in that order.
-\texttt{build\_network} returns the \texttt{IzNetwork} and the full synapse matrix.
+\texttt{build\_network} returns three objects: the configured \texttt{IzNetwork}, an \(800 \times 800\) Boolean matrix of excitatory edges, and a \(1000 \times 1000\) matrix of synapse classes.
 \texttt{simulate} runs that network for \(1000\,\mathrm{ms}\) and returns spike times, neuron indices and a count for each module in each millisecond.
 \texttt{windowed\_rates} turns those counts into the \(48\) rate samples.
 After the six runs, \texttt{run\_experiment} calls \texttt{export\_report}.
@@ -249,9 +249,9 @@ The rate axes on those slides run up to \(10\), \(4\), \(3\) and \(1.5\) spikes/
 \setlength{\tabcolsep}{4.5pt}%
 \begin{tabular}{@{}ccccccc@{}}
 \toprule
-\(p\) & \multicolumn{2}{c}{Share (\%)} & \multicolumn{2}{c}{\(Q\)} & \multicolumn{2}{c}{Peak (spikes/ms)} \\
+\(p\) & \multicolumn{2}{c}{Share (\%)} & \multicolumn{2}{c}{\(Q\)} & \multicolumn{2}{c}{spikes/ms} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
- & This run & Lecture & This run & Lecture & This run & Lecture axis \\
+ & This run & Lecture & This run & Lecture & Peak here & Axis top \\
 \midrule
 0   & \ZeroShare & 0  & \ZeroQ & 0.88 & \ZeroPeak & 10 \\
 0.1 & \OneShare  & 9  & \OneQ  & 0.78 & \OnePeak  & 4 \\
@@ -263,7 +263,8 @@ The rate axes on those slides run up to \(10\), \(4\), \(3\) and \(1.5\) spikes/
 
 \noindent
 Share and \(Q\) agree with the figures quoted in the lecture.
-The peaks have the same scale as those axes: \ZeroPeak{} where the slide reaches \(10\), then \OnePeak{}, \TwoPeak{} and \FourPeak{} where the slides reach \(4\), \(3\) and \(1.5\).
+The lecture does not publish a measured peak for those runs.
+The values \(10\), \(4\), \(3\) and \(1.5\) are the tops of the rate axes, and our peaks \ZeroPeak{}, \OnePeak{}, \TwoPeak{} and \FourPeak{} lie on that scale.
 The lecture panels come from another draw, so the spike times differ.
 The organisation agrees.
 At \(p = 0\) one module fires at a time.
@@ -281,6 +282,7 @@ The raster is sequential competition, not eight independent clocks.
 
 From \(p = 0\) to \(p = 0.5\) the peak rate falls by \PeakDrop\%, while the excitatory spike count falls by \SpikeDrop\%.
 The peak window is \(50\,\mathrm{ms}\) in one module.
+The hertz value beside it is that peak divided across the \(100\) excitatory cells, so it is a rate per neuron.
 The mean rate is over all excitatory cells and the full second.
 Result pages use separate vertical scales, so amplitudes should be read from the table rather than from the axis heights.
 Rewiring unpacks spikes from one short window; it does not merely quiet the network.

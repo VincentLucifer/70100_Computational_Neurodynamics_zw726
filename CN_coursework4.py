@@ -419,7 +419,7 @@ def write_overleaf_numbers(directory, probabilities, inter_counts, spike_totals,
         f"{window_spikes[1]:.0f} & $-{peak_drop:.1f}$ \\\\"
     )
     lines.append(
-        f"  Rate inside that window (Hz) & {window_hz[0]:.0f} & "
+        f"  Mean rate per neuron in that window (Hz) & {window_hz[0]:.0f} & "
         f"{window_hz[1]:.0f} & $-{peak_drop:.1f}$ \\\\"
     )
     lines.append(
